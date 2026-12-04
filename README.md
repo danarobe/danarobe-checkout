@@ -211,4 +211,4 @@
 ### 쿠폰 창 기한 문구: 00:00 마감은 전날 자정까지 (2026-12-04)
 - 카페24 쿠폰 기한이 "2026-12-07 00:00" 이면 실제로는 12-06 밤 12시에 끝나는데, 우리 쿠폰 창이 날짜만 "2026-12-07 까지"로 보여 12-07 하루 종일 쓸 수 있다고 오해할 수 있었음.
 - 바꾼 뒤: 00:00 마감 → "12-06 자정까지", 23:59 마감 → 그날 "자정까지", 그 밖의 시각 → "2026-12-08 14:00 까지", 시각이 없으면 예전처럼 "2026-12-31 까지". 사용 불가 탭(회원 쿠폰 목록의 사용가능 기간)도 끝나는 때만 같은 문구로.
-- 테스트 스킨(/skin-…)에서만 켜짐. 손님 화면은 설정 `couponWindow.expMidnightLive: true` 로 켠다(끄기 `couponWindow.expMidnight: false`). 확인 화면 `screens/coupon-exp-2026-12-04.png`.
+- 테스트 스킨(/skin-…)에서 먼저 확인 후 **2026-12-04 손님 화면에도 적용**(`couponWindow.expMidnightLive: true`). 끄기: `couponWindow.expMidnight: false` 또는 `expMidnightLive: false`. 확인: 배포된 config.js·checkout.js(2026-12-04.1)로 손님 주소에서 예시 쿠폰 문구 확인, 실제 손님 주문서(비회원) 오류 없음. 실제 회원 쿠폰으로는 미확인. 확인 화면 `screens/coupon-exp-2026-12-04.png`, `screens/coupon-exp-live-2026-12-04.png`.
