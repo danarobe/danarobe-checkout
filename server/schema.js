@@ -52,7 +52,7 @@ export const DEFAULT_CONFIG = {
   benefitMsgs: [],
   installment: { visible: false, title: '무이자 할부 안내', items: [] },
   coupon: { autoSelect: true, showNoCoupon: false },
-  couponWindow: { custom: true, defaultTab: 'available', showUnavailable: true, showNotices: true, notices: [] },
+  couponWindow: { custom: true, defaultTab: 'available', showUnavailable: true, showNotices: true, notices: [], expMidnight: true, expMidnightLive: false },
   points: { title: '', summary: true, summaryText: '이번 주문으로 {amount} 적립 예정', hideSection: true, maxUseText: '현재 사용 가능한 최대 적립금은 {amount}입니다.' },
   notices: [],
   promotion: { type: 'text', position: 'default', items: [], images: [] },
