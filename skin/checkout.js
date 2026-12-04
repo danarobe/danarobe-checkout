@@ -6,7 +6,7 @@
  * ===================================================================== */
 (function () {
   'use strict';
-  var VER = '2026-11-14.1';
+  var VER = '2026-12-04.1';
   var cfg = window.DNRB_PAY_CONFIG || {};
   // 카페24 공용 스크립트(앱 할인 계산)는 전역 sPage 로 '지금이 주문서인지'를 보는데, v1 조각으로 만든 우리 주문서 껍데기에는
   // 이 값이 없어 할인코드가 서버에서 통과해도 화면 반영 단계에서 오류로 멈춘다(아무 반응 없음). 비상 스위치로 꺼도 필요하므로 맨 앞에서 채운다.
@@ -496,15 +496,37 @@
   // PC 쿠폰 창은 "이름 (~2026-12-02 …)", 모바일 쿠폰 창은 "(~12/02 14:02) 이름" 으로 기한 위치가 다르다
   function parseCouponOption(opt) {
     var text = (opt.text || '').trim();
-    var m = text.match(/\(~\s*(\d{4})-(\d{2})-(\d{2})[^)]*\)\s*$/);
-    if (m) return { value: opt.value, name: text.slice(0, m.index).trim(), expires: m[2] + '/' + m[3], expiresFull: m[1] + '-' + m[2] + '-' + m[3] };
-    var p = text.match(/^\(~\s*(\d{1,2})\/(\d{1,2})[^)]*\)\s*/);
+    var m = text.match(/\(~\s*(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{1,2}):(\d{2}))?[^)]*\)\s*$/);
+    if (m) return { value: opt.value, name: text.slice(0, m.index).trim(), expires: m[2] + '/' + m[3], expiresFull: m[1] + '-' + m[2] + '-' + m[3], expTime: m[4] != null ? ('0' + m[4]).slice(-2) + ':' + m[5] : '' };
+    var p = text.match(/^\(~\s*(\d{1,2})\/(\d{1,2})(?:\s+(\d{1,2}):(\d{2}))?[^)]*\)\s*/);
     if (p) {
       var mm = ('0' + p[1]).slice(-2), dd = ('0' + p[2]).slice(-2), now = new Date(), y = now.getFullYear();
       if (+mm < now.getMonth() + 1) y++; // 12/02 처럼 연도가 없으면 오늘 이후 가장 가까운 날로 본다
-      return { value: opt.value, name: text.slice(p[0].length).trim(), expires: mm + '/' + dd, expiresFull: y + '-' + mm + '-' + dd };
+      return { value: opt.value, name: text.slice(p[0].length).trim(), expires: mm + '/' + dd, expiresFull: y + '-' + mm + '-' + dd, expTime: p[3] != null ? ('0' + p[3]).slice(-2) + ':' + p[4] : '' };
     }
     return { value: opt.value, name: text, expires: '', expiresFull: '' };
+  }
+  // 쿠폰 기한 문구. 카페24 기한이 "12-07 00:00" 이면 실제로는 12-06 밤 12시에 끝나므로 "12-06 자정까지" 로 보여 준다
+  // (날짜만 보고 12-07 하루 종일 쓸 수 있다고 오해하지 않게). 23:59 도 그날 자정까지, 그 밖의 시각은 시각까지 적는다.
+  function couponExpLabel(date, time) {
+    var d = String(date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!d) return date ? String(date) : '';
+    var t = String(time || '').match(/^(\d{2}):(\d{2})/);
+    if (t && t[1] === '00' && t[2] === '00') {
+      var prev = new Date(+d[1], +d[2] - 1, +d[3] - 1);
+      return ('0' + (prev.getMonth() + 1)).slice(-2) + '-' + ('0' + prev.getDate()).slice(-2) + ' 자정까지';
+    }
+    if (t && t[1] === '23' && t[2] === '59') return d[2] + '-' + d[3] + ' 자정까지';
+    return d[1] + '-' + d[2] + '-' + d[3] + (t ? ' ' + t[1] + ':' + t[2] : '') + ' 까지';
+  }
+  // 새 기한 문구는 테스트 스킨(/skin-…)에서만, 손님 화면은 설정 couponWindow.expMidnightLive 가 true 일 때
+  function expMidnightOn() { var cw = cfg.couponWindow || {}; return cw.expMidnight !== false && (/^\/skin-[^/]+/.test(location.pathname) || cw.expMidnightLive === true); }
+  // 카페24 회원 쿠폰 목록의 "사용가능 기간"(예: 2026-12-01 00:00:00 ~ 2026-12-07 00:00:00)에서 끝나는 때만 골라 같은 문구로
+  function couponExpFromPeriod(s) {
+    var all = String(s || '').match(/(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2}))?/g);
+    if (!all || !all.length) return String(s || '');
+    var last = all[all.length - 1].match(/(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}):(\d{2}))?/);
+    return couponExpLabel(last[1], last[2] != null ? ('0' + last[2]).slice(-2) + ':' + last[3] : '');
   }
   // 쿠폰마다 (혼자 적용했을 때의) 할인액을 잰다
   function measureCoupons(w) {
@@ -575,7 +597,7 @@
           '<input type="radio" name="dnrb_cw" value="' + esc(it.value) + '"' + (on ? ' checked' : '') + (state.tab === 'unavailable' ? ' disabled' : '') + '>' +
           '<span class="dnrb-cw-main"><b class="dnrb-cw-amount">' + (it.amount ? '-' + fmtWon(it.amount) + '원' : (it.reason || '사용 불가')) + '</b><span class="dnrb-cw-name">' + esc(it.name) + '</span>' +
           (it.note ? '<span class="dnrb-cw-note">' + esc(it.note) + '</span>' : '') +
-          ((it.expiresFull || it.expires) ? '<span class="dnrb-cw-exp">' + esc(it.expiresFull || it.expires) + (/^\d{4}-\d{2}-\d{2}$/.test(it.expiresFull || '') ? ' 까지' : '') + '</span>' : '') + '</span></label>';
+          ((it.expiresFull || it.expires) ? '<span class="dnrb-cw-exp">' + esc(expMidnightOn() ? (it.expLabel || (/^\d{4}-\d{2}-\d{2}$/.test(it.expiresFull || '') ? couponExpLabel(it.expiresFull, it.expTime) : (it.expiresFull || it.expires))) : ((it.expiresFull || it.expires) + (/^\d{4}-\d{2}-\d{2}$/.test(it.expiresFull || '') ? ' 까지' : ''))) + '</span>' : '') + '</span></label>';
       }).join('') + '</div>';
       if (cw.showNotices !== false && (cw.notices || []).filter(Boolean).length) {
         html += '<ul class="dnrb-cw-notes">' + cw.notices.filter(Boolean).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
@@ -662,7 +684,7 @@
         out.push({ value: 'un-' + out.length, name: name, amount: 0,
           reason: disc ? disc + ' 할인' : '사용 불가',
           note: reasons.length ? reasons.join(' · ') + ' 사용 가능' : '이 주문에는 사용할 수 없어요',
-          expiresFull: info['사용가능 기간'] || '' });
+          expiresFull: info['사용가능 기간'] || '', expLabel: info['사용가능 기간'] && expMidnightOn() ? couponExpFromPeriod(info['사용가능 기간']) : '' });
       });
       return out;
     }).catch(function () { return []; });
