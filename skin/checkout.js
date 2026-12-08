@@ -447,7 +447,7 @@
     },
     openHidden: function (src) {
       var self = this, fix = cpnFixOn(), t0 = Date.now();
-      function done(r, extra) { try { var d = { r: r, ms: Date.now() - t0, s: src || 'w', fx: fix ? 1 : 0 }; if (extra) for (var k in extra) d[k] = extra[k]; track('o_cpn_res', d, r !== 'ok'); } catch (e) {} }
+      function done(r, extra) { try { var d = { r: r, lt: Date.now() - t0, s: src || 'w', fx: fix ? 1 : 0 }; if (extra) for (var k in extra) d[k] = extra[k]; track('o_cpn_res', d, r !== 'ok'); } catch (e) {} }
       return this.fetchHtml().then(function (html) {
         // 카페24가 쿠폰 창 대신 다른 페이지(로그인 이동 등)를 주면 기다릴 필요 없이 바로 실패로 본다
         // (비회원 등: 쿠폰 선택 칸이 하나도 없고 페이지 이동만 들어 있는 경우)
