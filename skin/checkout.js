@@ -6,7 +6,7 @@
  * ===================================================================== */
 (function () {
   'use strict';
-  var VER = '2026-12-04.1';
+  var VER = '2026-12-08.1';
   var cfg = window.DNRB_PAY_CONFIG || {};
   // 카페24 공용 스크립트(앱 할인 계산)는 전역 sPage 로 '지금이 주문서인지'를 보는데, v1 조각으로 만든 우리 주문서 껍데기에는
   // 이 값이 없어 할인코드가 서버에서 통과해도 화면 반영 단계에서 오류로 멈춘다(아무 반응 없음). 비상 스위치로 꺼도 필요하므로 맨 앞에서 채운다.
@@ -404,6 +404,7 @@
       if (swInput.checked) { panel._autoTried = false; try { sessionStorage.removeItem('dnrb-coupon-auto-at:' + location.pathname); } catch (e) {} autoApplyCoupon(panel); }
     });
     panel._paint = paint;
+    panel._srcButton = srcButton;
     paint();
     watch(discount, paint, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style'] });
     return panel;
@@ -432,9 +433,19 @@
         return Object.keys(seen).length;
       }).catch(function () { return null; });
     },
-    openHidden: function () {
-      var self = this;
+    openHidden: function (src) {
+      var self = this, fix = cpnFixOn(), t0 = Date.now();
+      function done(r, extra) { try { var d = { r: r, ms: Date.now() - t0, s: src || 'w', fx: fix ? 1 : 0 }; if (extra) for (var k in extra) d[k] = extra[k]; track('o_cpn_res', d, r !== 'ok'); } catch (e) {} }
       return this.fetchHtml().then(function (html) {
+        // 카페24가 쿠폰 창 대신 다른 페이지(로그인 이동 등)를 주면 기다릴 필요 없이 바로 실패로 본다
+        // (비회원 등: 쿠폰 선택 칸이 하나도 없고 페이지 이동만 들어 있는 경우)
+        if (!/cpn(Ord|Prd)Select|chkCpnSelect|setCpnResult/.test(html) && /location\.replace|member\/login/.test(html)) {
+          done('nopage', { kb: Math.round(html.length / 1024) });
+          if (fix) throw new Error('coupon page missing');
+        }
+        // 보이지 않는 계산용 창이라 광고·방문 분석 스크립트(구글·네이버·카카오·틱톡·바이앱스 등)는 필요 없다.
+        // 매번 새로 받느라 휴대폰 인앱 브라우저에서 느려지고, 쿠폰 창을 열 때마다 방문 기록이 한 번 더 잡히는 문제도 없앤다.
+        if (fix) html = html.replace(/<script\b[^>]*\bsrc\s*=\s*["'](?:https?:)?\/\/(?![^"'\/]*(?:danarobe\.com|cafe24|echosting))[^"']*["'][^>]*>\s*<\/script>/gi, '');
         var f = el('iframe', { 'aria-hidden': 'true', name: 'dnrb_coupon_hidden', style: 'position:fixed;width:1px;height:1px;left:-9999px;top:0;opacity:0;pointer-events:none' });
         doc.body.appendChild(f);
         var w = f.contentWindow;
@@ -443,15 +454,16 @@
         w.confirm = function () { return true; };
         w.close = function () {};
         w.document.open(); w.document.write(html); w.document.close();
+        // 예전에는 8초만 기다렸는데, 휴대폰(특히 인스타그램 앱 안 브라우저)에서는 카페24 쿠폰 창 스크립트(약 2.8MB)를 받는 데 더 걸린다
+        var limit = fix ? 25000 : 8000;
         return new Promise(function (resolve, reject) {
-          var t0 = Date.now();
           (function wait() {
-            if (w.couponSelect && w.couponSelect.chkCpnSelect && w.EC$) return setTimeout(function () { resolve({ frame: f, win: w }); }, 300);
-            if (Date.now() - t0 > 8000) { f.remove(); return reject(new Error('coupon window not ready')); }
+            if (w.couponSelect && w.couponSelect.chkCpnSelect && w.EC$) return setTimeout(function () { done('ok'); resolve({ frame: f, win: w }); }, 300);
+            if (Date.now() - t0 > limit) { f.remove(); done('timeout'); return reject(new Error('coupon window not ready')); }
             setTimeout(wait, 100);
           })();
         });
-      });
+      }, function (e) { done('fetch'); throw e; });
     },
     discountOf: function (w) {
       return (parseFloat(w.EC$('#totalSalePrice').val()) || 0) + (parseFloat(w.EC$('#totalShipPrice').val()) || 0);
@@ -480,7 +492,7 @@
     applyBest: function () {
       var self = this;
       if (!this.hasOrderData()) return Promise.resolve(null);
-      return this.openHidden().then(function (h) {
+      return this.openHidden('a').then(function (h) {
         var r = null;
         try { r = self.pickBest(h.win); h.win.couponSelect.setCpnResult('auto'); }
         finally { setTimeout(function () { h.frame.remove(); }, 1500); }
@@ -528,6 +540,8 @@
     var last = all[all.length - 1].match(/(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}):(\d{2}))?/);
     return couponExpLabel(last[1], last[2] != null ? ('0' + last[2]).slice(-2) + ':' + last[3] : '');
   }
+  // 쿠폰 창 불러오기 보완(오래 기다리기·광고 스크립트 빼기·실패하면 카페24 기본 쿠폰 창): 테스트 스킨, 손님 화면은 couponWindow.loadFixLive
+  function cpnFixOn() { var cw = cfg.couponWindow || {}; return cw.loadFix !== false && (/^\/skin-[^/]+/.test(location.pathname) || cw.loadFixLive === true); }
   // 쿠폰마다 (혼자 적용했을 때의) 할인액을 잰다
   function measureCoupons(w) {
     var selects = $$('select[name="cpnOrdSelect"], select[name="cpnPrdSelect"]', w.document);
@@ -636,7 +650,9 @@
       if (cw.defaultTab === 'unavailable' && state.unavailable.length) state.tab = 'unavailable';
       renderTabs(); render(); return;
     }
-    couponCore.openHidden().then(function (h) {
+    var slowT = setTimeout(function () { if (layer.classList.contains('show') && !state.hidden && /불러오는 중/.test(body.textContent)) body.innerHTML = '<p class="dnrb-agree-loading">쿠폰을 불러오는 중이에요. 조금만 기다려 주세요…</p>'; }, 4000);
+    couponCore.openHidden('w').then(function (h) {
+      clearTimeout(slowT);
       if (!layer.classList.contains('show')) { h.frame.remove(); return; }
       state.hidden = h;
       state.items = measureCoupons(h.win).filter(function (it) { return it.ok; });
@@ -644,7 +660,15 @@
       try { selectCouponsAndApply(h.win, usedBefore); } catch (e) { log('restore failed', e); }
       state.chosen = state.items.filter(function (it) { return usedBefore.indexOf(it.value) >= 0; }).map(function (it) { return it.value; })[0] || null;
       return fetchUnavailableCoupons(state.items).then(function (un) { state.unavailable = un; if (cw.defaultTab === 'unavailable' && un.length) state.tab = 'unavailable'; renderTabs(); render(); });
-    }).catch(function (e) { log(e); body.innerHTML = '<p class="dnrb-agree-loading">쿠폰을 불러오지 못했어요. 잠시 후 다시 눌러주세요.</p>'; });
+    }).catch(function (e) {
+      log(e);
+      clearTimeout(slowT);
+      if (!layer.classList.contains('show')) return;
+      // 우리 창을 못 띄우면 손님이 쿠폰을 못 쓰는 일이 없게 카페24 기본 쿠폰 창을 대신 연다
+      var cafe = cpnFixOn() && panel && panel._srcButton ? panel._srcButton() : null;
+      if (cafe) { closeCouponLayer(); track('o_cpn_fallback', {}); try { cafe.click(); return; } catch (x) {} }
+      body.innerHTML = '<p class="dnrb-agree-loading">쿠폰을 불러오지 못했어요. 잠시 후 다시 눌러주세요.</p>';
+    });
   }
   function closeCouponLayer() {
     var layer = $('#dnrbCouponLayer'); if (!layer) return;
