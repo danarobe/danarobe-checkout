@@ -412,6 +412,18 @@
   /* 쿠폰 창 제어 (카페24 /coupon/coupon_select.html 을 숨은 iframe 에 띄워 카페24 자체 계산·적용 함수를 그대로 쓴다)
    * - 2026-10-29 다나로브 실제 주문서에서 검증: 6,000/5,000/3,000원 쿠폰 중 6,000원을 골라 적용.
    * - 주문서 데이터(CAFE24.SHOP_FRONT_ORDERFORM_DATA)가 없는 화면(미리보기·비회원)에서는 아무것도 하지 않는다. */
+  // 계산용 숨은 쿠폰 창 안에서 다른 회사 스크립트(광고·분석·푸시·배너)가 새로 붙는 것을 막는다.
+  // 카페24·다나로브 주소의 스크립트(쿠폰 계산 기능)는 그대로 둔다. 실패해도 쿠폰 창 동작에는 영향 없음.
+  function blockForeignScripts(w) {
+    try {
+      var ok = function (u) { u = String(u || ''); return !/^(?:https?:)?\/\//i.test(u) || /^(?:https?:)?\/\/(?:[^\/?#]*\.)?(?:danarobe\.com|cafe24\.com|cafe24img\.com|cafe24api\.com)(?:[\/?#:]|$)/i.test(u); };
+      var P = w.HTMLScriptElement && w.HTMLScriptElement.prototype;
+      var d = P && Object.getOwnPropertyDescriptor(P, 'src');
+      if (d && d.set) Object.defineProperty(P, 'src', { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { if (ok(v)) d.set.call(this, v); else this.type = 'text/dnrb-blocked'; } });
+      var sa = w.Element.prototype.setAttribute;
+      w.Element.prototype.setAttribute = function (n, v) { if (this.tagName === 'SCRIPT' && String(n).toLowerCase() === 'src' && !ok(v)) { this.type = 'text/dnrb-blocked'; return; } return sa.apply(this, arguments); };
+    } catch (e) {}
+  }
   var couponCore = {
     hasOrderData: function () { return !!(window.CAFE24 && window.CAFE24.SHOP_FRONT_ORDERFORM_DATA && window.EC$); },
     fetchHtml: function () {
@@ -453,6 +465,7 @@
         w.alert = function (m) { w.__dnrbAlert = m; };
         w.confirm = function () { return true; };
         w.close = function () {};
+        if (fix) blockForeignScripts(w);
         w.document.open(); w.document.write(html); w.document.close();
         // 예전에는 8초만 기다렸는데, 휴대폰(특히 인스타그램 앱 안 브라우저)에서는 카페24 쿠폰 창 스크립트(약 2.8MB)를 받는 데 더 걸린다
         var limit = fix ? 25000 : 8000;
