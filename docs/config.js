@@ -1,4 +1,4 @@
-/* 다나로브 주문서 설정 — 관리 화면에서 생성됨 (2026-12-04T06:30:32.861Z) */
+/* 다나로브 주문서 설정 — 관리 화면에서 생성됨 (2026-12-08T06:12:50.364Z) */
 window.DNRB_PAY_CONFIG = {
   "version": 1,
   "enabled": true,
@@ -49,7 +49,9 @@ window.DNRB_PAY_CONFIG = {
       "쿠폰 정책과 관련해서는, NOTICE  게시판을 참고해주세요 ♥"
     ],
     "expMidnight": true,
-    "expMidnightLive": true
+    "expMidnightLive": true,
+    "loadFix": true,
+    "loadFixLive": true
   },
   "points": {
     "title": "",

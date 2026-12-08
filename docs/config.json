@@ -48,7 +48,9 @@
       "쿠폰 정책과 관련해서는, NOTICE  게시판을 참고해주세요 ♥"
     ],
     "expMidnight": true,
-    "expMidnightLive": true
+    "expMidnightLive": true,
+    "loadFix": true,
+    "loadFixLive": true
   },
   "points": {
     "title": "",
