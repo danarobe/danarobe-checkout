@@ -610,6 +610,7 @@
     }
     var body = $('.dnrb-cw-body', layer), tabs = $('.dnrb-cw-tabs', layer), applyBtn = $('.dnrb-cw-apply', layer), resetBtn = $('.dnrb-cw-reset', layer);
     body.innerHTML = '<p class="dnrb-agree-loading">쿠폰을 불러오는 중…</p>'; tabs.innerHTML = ''; tabs.style.display = 'none';
+    var foot = $('.dnrb-cw-foot', layer); if (foot) foot.style.display = '';
     layer.classList.add('show'); doc.documentElement.classList.add('dnrb-noscroll');
     var state = { hidden: null, items: [], unavailable: [], chosen: null, tab: 'available' };
     layer._state = state;
@@ -683,6 +684,7 @@
       if (cafe) {
         body.innerHTML = '<p class="dnrb-agree-loading">쿠폰 목록을 불러오지 못했어요.<br>아래 버튼으로 쿠폰을 골라 주세요.</p><p style="text-align:center;margin:12px 0 4px"><button type="button" class="dnrb-agree-ok dnrb-cw-cafe" style="width:auto;padding:0 20px">쿠폰 고르기</button></p>';
         track('o_cpn_fallback', { r: 'show' });
+        if (foot) foot.style.display = 'none'; // 이 상태에서는 '적용'이 할 일이 없다
         var cb = $('.dnrb-cw-cafe', body);
         if (cb) cb.addEventListener('click', function () { closeCouponLayer(); track('o_cpn_fallback', { r: 'click' }); try { cafe.click(); } catch (x) {} });
         return;
