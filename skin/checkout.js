@@ -678,8 +678,15 @@
       clearTimeout(slowT);
       if (!layer.classList.contains('show')) return;
       // 우리 창을 못 띄우면 손님이 쿠폰을 못 쓰는 일이 없게 카페24 기본 쿠폰 창을 대신 연다
+      // (PC 에서는 카페24 창이 새 창이라, 손님이 직접 누른 버튼으로 열어야 팝업 차단에 걸리지 않는다)
       var cafe = cpnFixOn() && panel && panel._srcButton ? panel._srcButton() : null;
-      if (cafe) { closeCouponLayer(); track('o_cpn_fallback', {}); try { cafe.click(); return; } catch (x) {} }
+      if (cafe) {
+        body.innerHTML = '<p class="dnrb-agree-loading">쿠폰 목록을 불러오지 못했어요.<br>아래 버튼으로 쿠폰을 골라 주세요.</p><p style="text-align:center;margin:12px 0 4px"><button type="button" class="dnrb-agree-ok dnrb-cw-cafe" style="width:auto;padding:0 20px">쿠폰 고르기</button></p>';
+        track('o_cpn_fallback', { r: 'show' });
+        var cb = $('.dnrb-cw-cafe', body);
+        if (cb) cb.addEventListener('click', function () { closeCouponLayer(); track('o_cpn_fallback', { r: 'click' }); try { cafe.click(); } catch (x) {} });
+        return;
+      }
       body.innerHTML = '<p class="dnrb-agree-loading">쿠폰을 불러오지 못했어요. 잠시 후 다시 눌러주세요.</p>';
     });
   }
