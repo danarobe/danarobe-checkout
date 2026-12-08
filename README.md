@@ -223,3 +223,4 @@
   3) 그래도 실패하면 "쿠폰 고르기" 버튼으로 카페24 기본 쿠폰 창을 연다(손님이 누르는 버튼이라 PC 팝업 차단에 안 걸림). 비회원처럼 쿠폰 창 대신 로그인 이동 페이지가 오면 기다리지 않고 바로 이 안내.
 - 기록 추가(손님 화면에서도 기록만): `o_cpn_res` {r: ok|timeout|fetch|nopage, lt: 걸린 ms, s: w(창)|a(자동 적용), fx: 보완 켜짐}, `o_cpn_fallback` {r: show|click}. 확인 SQL: `select dev, ia, data->>'r', data->>'fx', count(*), avg((data->>'lt')::int) from shop_events where ev='o_cpn_res' group by 1,2,3,4`.
 - 확인: 테스트 스킨 회원 PC — 목록·빼기·다시 적용 정상, 실패 흉내 시 안내·버튼으로 카페24 창(window.open coupon_pop) 호출. 휴대폰·인스타 앱에서는 미확인.
+- **2026-12-08 손님 화면 적용**(`loadFixLive: true`). 손님 주소에서 회원으로 목록 1.7초·숨은 창 스크립트 6개·빼기·다시 적용 정상. 안내 화면 사진 `screens/coupon-fallback-pc-2026-12-08.jpg`, `screens/coupon-fallback-mobile-2026-12-08.png`(휴대폰 사진 위 배너는 바이앱스 팝업, 우리 것 아님). 며칠 뒤 o_cpn_res 로 아이폰 인스타 실패율·'쿠폰 3번 이상 열기' 비율이 줄었는지 확인.
