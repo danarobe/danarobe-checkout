@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   try {
-    var VER = '2026-11-14.1';
+    var VER = '2026-12-21.1';
     var cfg = (window.DNRB_PAY_CONFIG || {}).tracking || {};
     if (!cfg.url || !cfg.key || window.__dnrbTrackOn) return;
     window.__dnrbTrackOn = true;
@@ -152,7 +152,7 @@
         var wrapped = function (msg) {
           try {
             // 문구는 보내지 않고 정해진 분류 코드만 보낸다(개인정보가 섞일 여지 없음)
-            var m = String(msg == null ? '' : msg), kind = /동의/.test(m) ? 'agree' : /필수|입력해|입력하|입력값/.test(m) ? 'req' : /선택해|선택하/.test(m) ? 'select' : /형식|올바르/.test(m) ? 'format' : /쿠폰|적립금|예치금/.test(m) ? 'benefit' : /재고|품절|구매\s*불가|판매/.test(m) ? 'stock' : 'other';
+            var m = String(msg == null ? '' : msg), kind = /동의/.test(m) ? 'agree' : /필수|입력해|입력하|입력값/.test(m) ? 'req' : /선택해|선택하/.test(m) ? 'select' : /형식|올바르/.test(m) ? 'format' : /할인\s*코드와|코드입니다|이미 사용한 코드|영문만/.test(m) ? 'code' : /쿠폰|적립금|예치금/.test(m) ? 'benefit' : /재고|품절|구매\s*불가|판매/.test(m) ? 'stock' : 'other';
             var field = /예금주|입금자/.test(m) ? 'payer' : /입금\s*은행|은행/.test(m) ? 'bank' : /성명|이름/.test(m) ? 'name' : /휴대|전화|연락처/.test(m) ? 'phone' : /이메일|메일/.test(m) ? 'email' : /주소|우편/.test(m) ? 'addr' : /비밀번호/.test(m) ? 'pw' : /결제\s*수단|결제방법/.test(m) ? 'pay' : /약관|개인정보/.test(m) ? 'terms' : '';
             var t = kind + (field ? '_' + field : '');
             ev('o_alert', { t: t }); flushNow();

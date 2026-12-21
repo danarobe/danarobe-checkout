@@ -6,7 +6,7 @@
  * ===================================================================== */
 (function () {
   'use strict';
-  var VER = '2026-12-08.1';
+  var VER = '2026-12-21.1';
   var cfg = window.DNRB_PAY_CONFIG || {};
   // 카페24 공용 스크립트(앱 할인 계산)는 전역 sPage 로 '지금이 주문서인지'를 보는데, v1 조각으로 만든 우리 주문서 껍데기에는
   // 이 값이 없어 할인코드가 서버에서 통과해도 화면 반영 단계에서 오류로 멈춘다(아무 반응 없음). 비상 스위치로 꺼도 필요하므로 맨 앞에서 채운다.
@@ -890,6 +890,60 @@
     });
   }
 
+  /* 9.11) 할인코드 입력 보정 (2026-12-21)
+   * 카페24 할인코드는 대소문자를 구분하고 띄어쓰기가 있으면 "숫자와 영문만 입력가능합니다"로 막는다.
+   * 휴대폰은 첫 글자를 대문자로 바꾸고(Thankyou2026), 복사해 붙이면 끝에 띄어쓰기가 붙기 쉬워 정상 코드도 거절됐다.
+   * → 입력칸 자동 대문자·자동 고침을 끄고, 적용 직전에 띄어쓰기를 지우고,
+   *   대문자가 섞인 코드가 거절되면 소문자로 한 번 더 확인해 되면 소문자로 적용한다(확인·적용은 카페24 그대로). */
+  function fixDiscountCodeInput() {
+    var dc = cfg.discountCode || {};
+    if (dc.normalize === false || !(/^\/skin-[^/]+/.test(location.pathname) || dc.normalizeLive === true)) return;
+    function inputs() { return $$('input[name="ec_discountcode"]'); }
+    inputs().forEach(function (i) {
+      i.setAttribute('autocapitalize', 'none'); i.setAttribute('autocorrect', 'off');
+      i.setAttribute('autocomplete', 'off'); i.setAttribute('spellcheck', 'false');
+    });
+    function clean(i) { var v = String(i.value || ''), c = v.replace(/\s+/g, ''); if (c !== v) { i.value = c; track('o_dc_fix', { k: 'space' }); } }
+    // 카페24 '코드 적용' 검사보다 먼저(캡처 단계) 띄어쓰기를 지운다
+    doc.addEventListener('click', function (e) { try { if (e.target && e.target.closest && e.target.closest('#ec_discountcode')) inputs().forEach(clean); } catch (x) {} }, true);
+    doc.addEventListener('keydown', function (e) { try { if (e.key === 'Enter' && e.target && e.target.name === 'ec_discountcode') clean(e.target); } catch (x) {} }, true);
+    function check(code) {
+      return new Promise(function (resolve) {
+        try {
+          var D = window.CAFE24.SHOP_FRONT_ORDERFORM_DATA;
+          window.EC$.ajax({ url: '/exec/front/discountcode/ajaxDiscountinfo', type: 'POST',
+            data: { shop_no: window.CAFE24.SDE_SHOP_NUM, input_code: code, basketProductOrderData: window.aBasketProductOrderData,
+              memberData: { member_id: D.order.sMemberId, group_no: 0 }, totalProductPrice: D.order.fTotalProductPrice, basicProductAddSalePrice: D.order.fBasicProductAddSalePrice },
+            success: function (res) { try { var r = typeof res === 'string' ? JSON.parse(res) : res; resolve(!!(r && r.code === 'success')); } catch (e) { resolve(false); } },
+            error: function () { resolve(false); } });
+        } catch (e) { resolve(false); }
+      });
+    }
+    var tries = 0;
+    (function wrap() {
+      var app = window.discount_code_app;
+      if (!app || typeof app.getDiscountInfo !== 'function') { if (++tries < 80) setTimeout(wrap, 250); return; }
+      if (app.getDiscountInfo.__dnrb) return;
+      var orig = app.getDiscountInfo;
+      var w = function (code) {
+        var self = this, s = String(code == null ? '' : code).replace(/\s+/g, ''), low = s.toLowerCase();
+        if (low === s || !window.EC$) return orig.call(self, s);
+        // 입력한 그대로 먼저 확인(대문자 코드도 있을 수 있음), 안 되면 소문자로
+        check(s).then(function (ok) {
+          if (ok) return orig.call(self, s);
+          return check(low).then(function (ok2) {
+            if (!ok2) return orig.call(self, s); // 둘 다 안 되면 카페24 안내 그대로
+            inputs().forEach(function (i) { i.value = low; });
+            track('o_dc_fix', { k: 'lower' });
+            return orig.call(self, low);
+          });
+        });
+      };
+      w.__dnrb = true;
+      app.getDiscountInfo = w;
+    })();
+  }
+
   /* 9.12) 비회원 주문 정보 카드
    * 카페24는 비회원 주문조회 비밀번호·간편 회원가입을 배송지 영역 안에 두는데, 우리 배송지는 "배송지 입력" 창 안에 있어서
    * 창을 닫으면 비밀번호 칸이 숨겨져 "비밀번호를 입력하세요" 안내가 떠도 손님이 칸을 찾을 수 없다.
@@ -1274,7 +1328,7 @@
 
   function init() {
     try { applyTheme(); } catch (e) { log(e); }
-    var steps = [renderLogo, styleAgreement, setupAgreementLayer, renderShippingCard, renderGuestInfo, wrapSide, renderPaymethods, fillPayerName, renderBenefitMsgs, renderInstallment, renderNotices, renderPromotion, renderCoupon, collapseDiscountCode, renderMileageMaxText, renderPointsSummary, renderFreeShipping, renderTimer, renderGuestNudge];
+    var steps = [renderLogo, styleAgreement, setupAgreementLayer, renderShippingCard, renderGuestInfo, wrapSide, renderPaymethods, fillPayerName, renderBenefitMsgs, renderInstallment, renderNotices, renderPromotion, renderCoupon, collapseDiscountCode, fixDiscountCodeInput, renderMileageMaxText, renderPointsSummary, renderFreeShipping, renderTimer, renderGuestNudge];
     steps.forEach(function (fn) { try { fn(); } catch (e) { log(fn.name, e); } });
     doc.documentElement.classList.add('dnrb-ready');
     if (/\/order\/orderform/.test(location.pathname)) loadTracker();
