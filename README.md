@@ -224,3 +224,10 @@
 - 기록 추가(손님 화면에서도 기록만): `o_cpn_res` {r: ok|timeout|fetch|nopage, lt: 걸린 ms, s: w(창)|a(자동 적용), fx: 보완 켜짐}, `o_cpn_fallback` {r: show|click}. 확인 SQL: `select dev, ia, data->>'r', data->>'fx', count(*), avg((data->>'lt')::int) from shop_events where ev='o_cpn_res' group by 1,2,3,4`.
 - 확인: 테스트 스킨 회원 PC — 목록·빼기·다시 적용 정상, 실패 흉내 시 안내·버튼으로 카페24 창(window.open coupon_pop) 호출. 휴대폰·인스타 앱에서는 미확인.
 - **2026-12-08 손님 화면 적용**(`loadFixLive: true`). 손님 주소에서 회원으로 목록 1.7초·숨은 창 스크립트 6개·빼기·다시 적용 정상. 안내 화면 사진 `screens/coupon-fallback-pc-2026-12-08.jpg`, `screens/coupon-fallback-mobile-2026-12-08.png`(휴대폰 사진 위 배너는 바이앱스 팝업, 우리 것 아님). 며칠 뒤 o_cpn_res 로 아이폰 인스타 실패율·'쿠폰 3번 이상 열기' 비율이 줄었는지 확인.
+
+### 할인코드 "적용 안 됨" (2026-12-21, thankyou2026·outer2026)
+- 코드 설정은 정상(회원 전용·지정 상품만·기간 안). 회원 + 대상 상품(젤라또 티셔츠 2609)으로 시험: `thankyou2026` 정상(-1,900원), **`Thankyou2026`·`THANKYOU2026` → "사용할 수 없는 코드입니다"(카페24는 대소문자 구분)**, 끝에 띄어쓰기 → "숫자와 영문만 입력가능합니다". 이미 적용된 상태에서 다시 눌러도 "사용할 수 없는 코드입니다".
+- 기록: 12-21 오전(11시대 라이브) 회원 34명이 분류 안 된 안내('other') 61번(평소 하루 2~23번), 대부분 휴대폰 → 휴대폰 자동 첫 글자 대문자·붙여넣기 띄어쓰기로 추정.
+- 보완 `fixDiscountCodeInput`(테스트 스킨, 손님 화면은 `discountCode.normalizeLive: true`, 끄기 `discountCode.normalize: false`): 입력칸 autocapitalize/autocorrect/spellcheck 끄기, '코드 적용' 직전 띄어쓰기 제거, 대문자 섞인 코드는 입력 그대로 먼저 확인하고 거절되면 소문자로 확인해 되면 소문자로 적용(대문자 코드 BLACK 같은 것도 그대로 됨). 확인·적용은 카페24 함수 그대로.
+- 기록 추가: 할인코드 안내는 `o_alert` t='code'(전에는 other/benefit), 보정 동작 `o_dc_fix` {k: space|lower}.
+- 확인: 테스트 스킨 회원 — "Thankyou2026 " → thankyou2026 로 적용(-1,900원), 틀린 코드·대상 아닌 상품은 카페24 안내 그대로. 시험용으로 담은 젤라또 티셔츠는 장바구니에서 지움.
