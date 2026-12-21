@@ -1,7 +1,10 @@
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
 /* =====================================================================
  * 다나로브 주문서 꾸미기 — checkout.css
  * 카페24 원터치 주문서(ec_orderform 조각)는 그대로 두고, 이 파일이 겉모습만 바꾼다.
  * 색/모서리 등은 checkout.js 가 config 에 따라 CSS 변수로 넣는다.
+ * 글꼴(2026-12-21): 맨 위 @import 의 'Pretendard Variable' 분할판(화면에 나온 글자 조각만 받음)을 먼저 쓴다.
+ *   예전엔 Pretendard 전체 글꼴(약 4.5MB)을 받아 휴대폰 주문서가 느렸다. 되돌리려면 @import 줄과 --dnrb-font 의 첫 이름을 빼면 된다.
  * ===================================================================== */
 :root {
   --dnrb-main: #000000;
@@ -14,7 +17,7 @@
   --dnrb-muted: #767676;
   --dnrb-line: #e5e5e5;
   --dnrb-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 10px rgba(0, 0, 0, 0.04);
-  --dnrb-font: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --dnrb-font: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
 }
 html.dnrb-square { --dnrb-radius: 0; --dnrb-radius-sm: 0; }
 

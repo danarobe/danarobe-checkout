@@ -6,7 +6,7 @@
  * ===================================================================== */
 (function () {
   'use strict';
-  var VER = '2026-12-21.1';
+  var VER = '2026-12-21.2';
   var cfg = window.DNRB_PAY_CONFIG || {};
   // 카페24 공용 스크립트(앱 할인 계산)는 전역 sPage 로 '지금이 주문서인지'를 보는데, v1 조각으로 만든 우리 주문서 껍데기에는
   // 이 값이 없어 할인코드가 서버에서 통과해도 화면 반영 단계에서 오류로 멈춘다(아무 반응 없음). 비상 스위치로 꺼도 필요하므로 맨 앞에서 채운다.
@@ -91,26 +91,7 @@
     var pm = cfg.paymethod || {};
     html.classList.add('dnrb-pm-' + (pm.mode || 'mixed'));
     if (pm.order === 'normal_first') html.classList.add('dnrb-normal-first');
-    lightFont(html);
   }
-  /* 1-1) 가벼운 글꼴 (2026-12-21)
-   * 주문서 껍데기가 Pretendard 전체 글꼴(굵기 6개 × 약 770KB)을 불러오고, 알파 위젯도 같은 글꼴 전체를 한 번 더 불러와
-   * 휴대폰에서 주문서 한 번 열 때 글꼴만 약 9MB 를 받았다(느림·메모리 부족으로 튕김 원인 후보).
-   * → 화면에 나온 글자 조각만 받는 'Pretendard Variable' 분할판을 먼저 쓰게 한다(상품 화면이 이미 쓰는 것이라 대개 저장돼 있음).
-   *   테스트 스킨에서만, 손님 화면은 설정 perf.lightFontLive. */
-  function lightFont(html) {
-    try {
-      var pf = cfg.perf || {};
-      if (pf.lightFont === false || !(/^\/skin-[^/]+/.test(location.pathname) || pf.lightFontLive === true)) return;
-      var href = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
-      if (!doc.querySelector('link[href*="pretendardvariable-dynamic-subset"]')) {
-        var l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = href; (doc.head || html).appendChild(l);
-      }
-      html.style.setProperty('--dnrb-font', "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif");
-      html.classList.add('dnrb-lightfont');
-    } catch (e) {}
-  }
-
   /* 2) 로고 --------------------------------------------------------- */
   function renderLogo() {
     var lg = cfg.logo || {};
