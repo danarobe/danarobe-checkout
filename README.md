@@ -231,3 +231,10 @@
 - 보완 `fixDiscountCodeInput`(테스트 스킨, 손님 화면은 `discountCode.normalizeLive: true`, 끄기 `discountCode.normalize: false`): 입력칸 autocapitalize/autocorrect/spellcheck 끄기, '코드 적용' 직전 띄어쓰기 제거, 대문자 섞인 코드는 입력 그대로 먼저 확인하고 거절되면 소문자로 확인해 되면 소문자로 적용(대문자 코드 BLACK 같은 것도 그대로 됨). 확인·적용은 카페24 함수 그대로.
 - 기록 추가: 할인코드 안내는 `o_alert` t='code'(전에는 other/benefit), 보정 동작 `o_dc_fix` {k: space|lower}.
 - 확인: 테스트 스킨 회원 — "Thankyou2026 " → thankyou2026 로 적용(-1,900원), 틀린 코드·대상 아닌 상품은 카페24 안내 그대로. 시험용으로 담은 젤라또 티셔츠는 장바구니에서 지움.
+
+## 주문서 글꼴 가볍게 (2026-12-21, 손님 화면 적용)
+- 증상: "결제 화면이 튕기고 느리다". 휴대폰 주문서 한 번에 글꼴만 약 9MB(Pretendard 전체 글꼴 6굵기 × 약 770KB, 우리 껍데기 orderform.html 링크 + 알파 위젯 @import 로 두 벌).
+- 고침: `skin/checkout.css` 맨 위에서 Pretendard Variable 분할판(dynamic-subset, 화면에 나온 글자 조각만)을 @import 하고 `--dnrb-font` 첫 이름을 `'Pretendard Variable'` 로. CSS 라 테스트 스킨만 따로 켤 수 없어 모든 주문서에 바로 적용됨. 테스트용 JS 방식(lightFont)은 뺐다.
+- 실측(느린 휴대폰 흉내: CPU 4배·약 9Mbps·아이폰 인스타 앱, 비회원): 13.5MB·7.7초 → 6.5MB·4.9초(DCL 4.0초). 남은 글꼴은 알파 위젯이 부르는 Pretendard-Regular 1개(약 750KB).
+- 되돌리기: checkout.css 의 @import 줄을 지우고 `--dnrb-font` 에서 `'Pretendard Variable', ` 를 빼고 배포.
+- 함께 본 것(손대지 않음): 주문서 상품 사진 하나 863KB, 바이앱스 "추가 할인" 팝업이 화면을 가림. 튕김과 글꼴의 관계는 추정(재현 못 함).
